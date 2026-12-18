@@ -1,45 +1,27 @@
-# Repository Guidelines
+# Repository guidelines
 
-TMUX MCP is a tmux-backed MCP server that gives agents a persistent, human-attachable terminal.
-
-## Source Of Truth
-
-- Product and setup docs: `README.md`.
-- MCP server implementation: `src/server.ts`.
-- tmux command wrapper: `src/tmux.ts`.
-- Safety and cwd policy: `src/policy.ts`.
-- CLI/config parsing: `src/config.ts` and `src/cli.ts`.
-- Tests: `tests/*.test.js`.
-
-When behavior changes, update both implementation and the docs that describe the changed behavior.
+tmux-mcp is an MCP server that gives agents a persistent tmux terminal a human can attach to. `README.md` is the product and setup doc: when behavior changes, update it in the same change.
 
 ## Commands
 
-From the repo root:
+- `npm install` (also builds `dist/`), `npm run build`, `npm run lint`.
+- `npm test` builds, then runs `node --test tests/*.test.js`. `npm run test:e2e` runs only `tests/e2e.test.js`.
+- `npm run check` is typecheck plus tests. Run it before a release or before calling the repo ready; narrow changes need only the checks that cover them.
+- Release: bump `version` in `package.json`, then push a matching `vX.Y.Z` tag. `.github/workflows/publish-npm.yml` checks the tag against the version and publishes `@gabrimatic/tmux-mcp` to npm.
 
-```bash
-npm install
-npm run build
-npm test
-npm run lint
-npm run check
-```
+## Rules
 
-Use targeted checks for narrow changes, but run `npm run check` before publishing or claiming the repo is ready.
+- Keep the MCP surface as explicit terminal operations, not one vague command runner, so each call can be validated on its own.
+- Sessions run on a dedicated tmux socket by default, so the server never touches the user's own tmux sessions.
+- Validate session names, targets, cwd roots, key names and capture limits. Safety and cwd policy live in `src/policy.ts`.
+- Every session workflow keeps a human able to attach, because that is what the tool is for.
+- `send_text` is real terminal input; document that risk wherever it is exposed.
+- Never log secrets on purpose. Audit logs redact common token and key shapes.
+- No assistant or provider identity in docs, commits, releases, comments or generated files.
 
-## Implementation Rules
+## Tests
 
-- Keep the MCP surface structured. Prefer explicit terminal operations over a single vague command runner.
-- Keep tmux sessions on a dedicated socket by default.
-- Validate session names, targets, cwd roots, key names, and capture limits.
-- Preserve human attachability for every session workflow.
-- Treat `send_text` as powerful real terminal input and document the risk clearly.
-- Do not log secrets deliberately. Audit logs should redact common token/key shapes.
-- Do not add assistant/provider identity metadata to docs, commits, releases, comments, or generated artifacts.
-
-## Testing Guidance
-
-- Unit tests should cover policy, validation, and config behavior.
-- Integration tests should use temporary tmux sockets and clean up sessions.
-- MCP tests should use the stdio client and call real tools.
-- If tmux is unavailable, state that the tmux integration tests could not run.
+- Unit tests cover policy, validation and config.
+- Integration tests use temporary tmux sockets and clean up their sessions.
+- MCP tests use the stdio client and call real tools.
+- When tmux is not installed, the tmux integration tests cannot run: say so instead of reporting a pass.
